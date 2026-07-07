@@ -27,3 +27,37 @@ public struct TrafficMatchingListOverview {
         self.name = item.name
     }
 }
+
+public struct TrafficMatchingList {
+    public let type: String
+    public let id: String
+    public let name: String
+
+    private init(type: String, id: String, name: String) {
+        self.type = type
+        self.id = id
+        self.name = name
+    }
+
+    internal init(from body: Operations.getTrafficMatchingList.Output.Ok.Body.jsonPayload) {
+        self.init(type: body._type, id: body.id, name: body.name)
+    }
+
+    internal init(from body: Operations.updateTrafficMatchingList.Output.Ok.Body.jsonPayload) {
+        self.init(type: body._type, id: body.id, name: body.name)
+    }
+
+    internal init(from body: Operations.createTrafficMatchingList.Output.Created.Body.jsonPayload) {
+        self.init(type: body._type, id: body.id, name: body.name)
+    }
+}
+
+public struct TrafficMatchingListRequest {
+    public let type: String
+    public let name: String
+
+    public init(type: String, name: String) {
+        self.type = type
+        self.name = name
+    }
+}

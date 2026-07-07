@@ -27,3 +27,37 @@ public struct DNSPolicyOverview {
         self.enabled = item.enabled
     }
 }
+
+public struct DNSPolicy {
+    public let type: String
+    public let id: String
+    public let enabled: Bool
+
+    private init(type: String, id: String, enabled: Bool) {
+        self.type = type
+        self.id = id
+        self.enabled = enabled
+    }
+
+    internal init(from body: Operations.getDnsPolicy.Output.Ok.Body.jsonPayload) {
+        self.init(type: body._type, id: body.id, enabled: body.enabled)
+    }
+
+    internal init(from body: Operations.updateDnsPolicy.Output.Ok.Body.jsonPayload) {
+        self.init(type: body._type, id: body.id, enabled: body.enabled)
+    }
+
+    internal init(from body: Operations.createDnsPolicy.Output.Created.Body.jsonPayload) {
+        self.init(type: body._type, id: body.id, enabled: body.enabled)
+    }
+}
+
+public struct DNSPolicyRequest {
+    public let type: String
+    public let enabled: Bool
+
+    public init(type: String, enabled: Bool) {
+        self.type = type
+        self.enabled = enabled
+    }
+}

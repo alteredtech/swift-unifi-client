@@ -35,12 +35,38 @@ public struct NetworkDetail {
     public let enabled: Bool
     public let vlanId: Int32
 
+    private init(id: String, name: String, management: String, enabled: Bool, vlanId: Int32) {
+        self.id = id
+        self.name = name
+        self.management = management
+        self.enabled = enabled
+        self.vlanId = vlanId
+    }
+
     internal init(from body: Operations.getNetworkDetails.Output.Ok.Body.jsonPayload) {
-        self.id = body.id
-        self.name = body.name
-        self.management = body.management
-        self.enabled = body.enabled
-        self.vlanId = body.vlanId
+        self.init(id: body.id, name: body.name, management: body.management, enabled: body.enabled, vlanId: body.vlanId)
+    }
+
+    internal init(from body: Operations.updateNetwork.Output.Ok.Body.jsonPayload) {
+        self.init(id: body.id, name: body.name, management: body.management, enabled: body.enabled, vlanId: body.vlanId)
+    }
+
+    internal init(from body: Operations.createNetwork.Output.Created.Body.jsonPayload) {
+        self.init(id: body.id, name: body.name, management: body.management, enabled: body.enabled, vlanId: body.vlanId)
+    }
+}
+
+public struct NetworkRequest {
+    public let management: String
+    public let name: String
+    public let enabled: Bool
+    public let vlanId: Int32
+
+    public init(management: String, name: String, enabled: Bool, vlanId: Int32) {
+        self.management = management
+        self.name = name
+        self.enabled = enabled
+        self.vlanId = vlanId
     }
 }
 

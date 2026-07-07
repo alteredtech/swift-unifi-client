@@ -1,6 +1,53 @@
 import Foundation
 
-// MARK: - Switch Stacks
+// MARK: - Switch Stack detail
+
+public struct SwitchStack {
+    public let id: String
+    public let name: String
+    public let memberDeviceIds: [String]
+
+    internal init(from body: Operations.getSwitchStack.Output.Ok.Body.jsonPayload) {
+        self.id = body.id
+        self.name = body.name
+        self.memberDeviceIds = body.members.map { $0.deviceId }
+    }
+}
+
+// MARK: - MC-LAG Domain detail
+
+public struct MCLAGPeer {
+    public let role: String
+    public let deviceId: String
+}
+
+public struct MCLAGDomain {
+    public let id: String
+    public let name: String
+    public let peers: [MCLAGPeer]
+
+    internal init(from body: Operations.getMcLagDomain.Output.Ok.Body.jsonPayload) {
+        self.id = body.id
+        self.name = body.name
+        self.peers = body.peers.map { MCLAGPeer(role: $0.role.rawValue, deviceId: $0.deviceId) }
+    }
+}
+
+// MARK: - LAG detail
+
+public struct LAG {
+    public let type: String
+    public let id: String
+    public let memberDeviceIds: [String]
+
+    internal init(from body: Operations.getLag.Output.Ok.Body.jsonPayload) {
+        self.type = body._type
+        self.id = body.id
+        self.memberDeviceIds = body.members.map { $0.deviceId }
+    }
+}
+
+// MARK: - Switch Stack page
 
 public struct SwitchStackPage {
     public let offset: Int64

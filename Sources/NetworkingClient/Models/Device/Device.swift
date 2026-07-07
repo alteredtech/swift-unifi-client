@@ -56,19 +56,69 @@ public struct AdoptedDevice {
     public let provisionedAt: Date?
     public let configurationId: String?
 
+    private init(
+        id: String?, macAddress: String?, ipAddress: String?, name: String?, model: String?,
+        supported: Bool?, state: String?, firmwareVersion: String?, firmwareUpdatable: Bool?,
+        adoptedAt: Date?, provisionedAt: Date?, configurationId: String?
+    ) {
+        self.id = id
+        self.macAddress = macAddress
+        self.ipAddress = ipAddress
+        self.name = name
+        self.model = model
+        self.supported = supported
+        self.state = state
+        self.firmwareVersion = firmwareVersion
+        self.firmwareUpdatable = firmwareUpdatable
+        self.adoptedAt = adoptedAt
+        self.provisionedAt = provisionedAt
+        self.configurationId = configurationId
+    }
+
     internal init(from body: Operations.getAdoptedDeviceDetails.Output.Ok.Body.jsonPayload) {
-        self.id = body.id
-        self.macAddress = body.macAddress
-        self.ipAddress = body.ipAddress
-        self.name = body.name
-        self.model = body.model
-        self.supported = body.supported
-        self.state = body.state.rawValue
-        self.firmwareVersion = body.firmwareVersion
-        self.firmwareUpdatable = body.firmwareUpdatable
-        self.adoptedAt = body.adoptedAt
-        self.provisionedAt = body.provisionedAt
-        self.configurationId = body.configurationId
+        self.init(
+            id: body.id, macAddress: body.macAddress, ipAddress: body.ipAddress,
+            name: body.name, model: body.model, supported: body.supported,
+            state: body.state.rawValue, firmwareVersion: body.firmwareVersion,
+            firmwareUpdatable: body.firmwareUpdatable, adoptedAt: body.adoptedAt,
+            provisionedAt: body.provisionedAt, configurationId: body.configurationId
+        )
+    }
+
+    internal init(from body: Operations.adoptDevice.Output.Ok.Body.jsonPayload) {
+        self.init(
+            id: body.id, macAddress: body.macAddress, ipAddress: body.ipAddress,
+            name: body.name, model: body.model, supported: body.supported,
+            state: body.state.rawValue, firmwareVersion: body.firmwareVersion,
+            firmwareUpdatable: body.firmwareUpdatable, adoptedAt: body.adoptedAt,
+            provisionedAt: body.provisionedAt, configurationId: body.configurationId
+        )
+    }
+}
+
+// MARK: - Device Statistics
+
+public struct DeviceUplinkStatistics {
+    public let txRateBps: Int64?
+    public let rxRateBps: Int64?
+
+    internal init(from body: Operations.getAdoptedDeviceLatestStatistics.Output.Ok.Body.jsonPayload.uplinkPayload) {
+        self.txRateBps = body.txRateBps
+        self.rxRateBps = body.rxRateBps
+    }
+}
+
+public struct DeviceStatistics {
+    public let uptimeSec: Int64?
+    public let cpuUtilizationPct: Double?
+    public let memoryUtilizationPct: Double?
+    public let uplink: DeviceUplinkStatistics?
+
+    internal init(from body: Operations.getAdoptedDeviceLatestStatistics.Output.Ok.Body.jsonPayload) {
+        self.uptimeSec = body.uptimeSec
+        self.cpuUtilizationPct = body.cpuUtilizationPct
+        self.memoryUtilizationPct = body.memoryUtilizationPct
+        self.uplink = body.uplink.map { DeviceUplinkStatistics(from: $0) }
     }
 }
 

@@ -29,3 +29,60 @@ public struct WifiBroadcastOverview {
         self.enabled = item.enabled
     }
 }
+
+public struct WifiBroadcast {
+    public let type: String
+    public let id: String
+    public let name: String
+    public let enabled: Bool
+
+    private init(type: String, id: String, name: String, enabled: Bool) {
+        self.type = type
+        self.id = id
+        self.name = name
+        self.enabled = enabled
+    }
+
+    internal init(from body: Operations.getWifiBroadcastDetails.Output.Ok.Body.jsonPayload) {
+        self.init(type: body._type, id: body.id, name: body.name, enabled: body.enabled)
+    }
+
+    internal init(from body: Operations.updateWifiBroadcast.Output.Ok.Body.jsonPayload) {
+        self.init(type: body._type, id: body.id, name: body.name, enabled: body.enabled)
+    }
+
+    internal init(from body: Operations.createWifiBroadcast.Output.Created.Body.jsonPayload) {
+        self.init(type: body._type, id: body.id, name: body.name, enabled: body.enabled)
+    }
+}
+
+public struct WifiBroadcastRequest {
+    public let type: String
+    public let name: String
+    public let enabled: Bool
+    public let securityConfigurationType: String
+    public let multicastToUnicastConversionEnabled: Bool
+    public let clientIsolationEnabled: Bool
+    public let hideName: Bool
+    public let uapsdEnabled: Bool
+
+    public init(
+        type: String,
+        name: String,
+        enabled: Bool,
+        securityConfigurationType: String,
+        multicastToUnicastConversionEnabled: Bool = false,
+        clientIsolationEnabled: Bool = false,
+        hideName: Bool = false,
+        uapsdEnabled: Bool = false
+    ) {
+        self.type = type
+        self.name = name
+        self.enabled = enabled
+        self.securityConfigurationType = securityConfigurationType
+        self.multicastToUnicastConversionEnabled = multicastToUnicastConversionEnabled
+        self.clientIsolationEnabled = clientIsolationEnabled
+        self.hideName = hideName
+        self.uapsdEnabled = uapsdEnabled
+    }
+}

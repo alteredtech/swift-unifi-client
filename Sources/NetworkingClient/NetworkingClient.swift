@@ -111,6 +111,70 @@ public struct NetworkingClient {
         }
     }
 
+    public func adoptDevice(siteId: String, macAddress: String, ignoreDeviceLimit: Bool = false) async throws -> AdoptedDevice? {
+        let result = try await underlyingClient.adoptDevice(
+            path: .init(siteId: siteId),
+            body: .json(.init(macAddress: macAddress, ignoreDeviceLimit: ignoreDeviceLimit))
+        )
+        switch result {
+        case .ok(let value):
+            return AdoptedDevice(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func getDeviceStatistics(siteId: String, deviceId: String) async throws -> DeviceStatistics? {
+        let result = try await underlyingClient.getAdoptedDeviceLatestStatistics(
+            path: .init(siteId: siteId, deviceId: deviceId)
+        )
+        switch result {
+        case .ok(let value):
+            return DeviceStatistics(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func executePortAction(siteId: String, deviceId: String, portIdx: Int32, action: String) async throws {
+        let result = try await underlyingClient.executePortAction(
+            path: .init(portIdx: portIdx, siteId: siteId, deviceId: deviceId),
+            body: .json(.init(action: action))
+        )
+        switch result {
+        case .ok:
+            return
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func executeDeviceAction(siteId: String, deviceId: String, action: String) async throws {
+        let result = try await underlyingClient.executeAdoptedDeviceAction(
+            path: .init(siteId: siteId, deviceId: deviceId),
+            body: .json(.init(action: action))
+        )
+        switch result {
+        case .ok:
+            return
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func executeClientAction(siteId: String, clientId: String, action: String) async throws -> String? {
+        let result = try await underlyingClient.executeConnectedClientAction(
+            path: .init(clientId: clientId, siteId: siteId),
+            body: .json(.init(action: action))
+        )
+        switch result {
+        case .ok(let value):
+            return (try value.body.json).action
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
     // MARK: - Pending Devices
 
     public func getPendingDevices(offset: Int32? = nil, limit: Int32? = nil, filter: String? = nil) async throws -> PendingDevicePage? {
@@ -206,6 +270,45 @@ public struct NetworkingClient {
         }
     }
 
+    public func createNetwork(siteId: String, request: NetworkRequest) async throws -> NetworkDetail? {
+        let result = try await underlyingClient.createNetwork(
+            path: .init(siteId: siteId),
+            body: .json(.init(management: request.management, name: request.name, enabled: request.enabled, vlanId: request.vlanId))
+        )
+        switch result {
+        case .created(let value):
+            return NetworkDetail(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func updateNetwork(siteId: String, networkId: String, request: NetworkRequest) async throws -> NetworkDetail? {
+        let result = try await underlyingClient.updateNetwork(
+            path: .init(networkId: networkId, siteId: siteId),
+            body: .json(.init(management: request.management, name: request.name, enabled: request.enabled, vlanId: request.vlanId))
+        )
+        switch result {
+        case .ok(let value):
+            return NetworkDetail(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func deleteNetwork(siteId: String, networkId: String, force: Bool? = nil) async throws {
+        let result = try await underlyingClient.deleteNetwork(
+            path: .init(networkId: networkId, siteId: siteId),
+            query: .init(force: force)
+        )
+        switch result {
+        case .ok:
+            return
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
     // MARK: - WANs
 
     public func getWANs(siteId: String, offset: Int32? = nil, limit: Int32? = nil) async throws -> WANPage? {
@@ -236,6 +339,132 @@ public struct NetworkingClient {
         }
     }
 
+    public func getWiFiBroadcast(siteId: String, broadcastId: String) async throws -> WifiBroadcast? {
+        let result = try await underlyingClient.getWifiBroadcastDetails(
+            path: .init(wifiBroadcastId: broadcastId, siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return WifiBroadcast(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func createWiFiBroadcast(siteId: String, request: WifiBroadcastRequest) async throws -> WifiBroadcast? {
+        let body = Operations.createWifiBroadcast.Input.Body.json(
+            .init(
+                _type: request.type,
+                name: request.name,
+                enabled: request.enabled,
+                securityConfiguration: .init(_type: request.securityConfigurationType),
+                multicastToUnicastConversionEnabled: request.multicastToUnicastConversionEnabled,
+                clientIsolationEnabled: request.clientIsolationEnabled,
+                hideName: request.hideName,
+                uapsdEnabled: request.uapsdEnabled
+            )
+        )
+        let result = try await underlyingClient.createWifiBroadcast(
+            path: .init(siteId: siteId),
+            body: body
+        )
+        switch result {
+        case .created(let value):
+            return WifiBroadcast(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func updateWiFiBroadcast(siteId: String, broadcastId: String, request: WifiBroadcastRequest) async throws -> WifiBroadcast? {
+        let body = Operations.updateWifiBroadcast.Input.Body.json(
+            .init(
+                _type: request.type,
+                name: request.name,
+                enabled: request.enabled,
+                securityConfiguration: .init(_type: request.securityConfigurationType),
+                multicastToUnicastConversionEnabled: request.multicastToUnicastConversionEnabled,
+                clientIsolationEnabled: request.clientIsolationEnabled,
+                hideName: request.hideName,
+                uapsdEnabled: request.uapsdEnabled
+            )
+        )
+        let result = try await underlyingClient.updateWifiBroadcast(
+            path: .init(wifiBroadcastId: broadcastId, siteId: siteId),
+            body: body
+        )
+        switch result {
+        case .ok(let value):
+            return WifiBroadcast(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func deleteWiFiBroadcast(siteId: String, broadcastId: String) async throws {
+        let result = try await underlyingClient.deleteWifiBroadcast(
+            path: .init(wifiBroadcastId: broadcastId, siteId: siteId)
+        )
+        switch result {
+        case .ok:
+            return
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    // MARK: - Traffic Matching Lists
+
+    public func getTrafficMatchingList(siteId: String, listId: String) async throws -> TrafficMatchingList? {
+        let result = try await underlyingClient.getTrafficMatchingList(
+            path: .init(trafficMatchingListId: listId, siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return TrafficMatchingList(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func createTrafficMatchingList(siteId: String, request: TrafficMatchingListRequest) async throws -> TrafficMatchingList? {
+        let result = try await underlyingClient.createTrafficMatchingList(
+            path: .init(siteId: siteId),
+            body: .json(.init(_type: request.type, name: request.name))
+        )
+        switch result {
+        case .created(let value):
+            return TrafficMatchingList(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func updateTrafficMatchingList(siteId: String, listId: String, request: TrafficMatchingListRequest) async throws -> TrafficMatchingList? {
+        let result = try await underlyingClient.updateTrafficMatchingList(
+            path: .init(trafficMatchingListId: listId, siteId: siteId),
+            body: .json(.init(_type: request.type, name: request.name))
+        )
+        switch result {
+        case .ok(let value):
+            return TrafficMatchingList(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func deleteTrafficMatchingList(siteId: String, listId: String) async throws {
+        let result = try await underlyingClient.deleteTrafficMatchingList(
+            path: .init(trafficMatchingListId: listId, siteId: siteId)
+        )
+        switch result {
+        case .ok:
+            return
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
     // MARK: - Firewall
 
     public func getFirewallZones(siteId: String, offset: Int32? = nil, limit: Int32? = nil, filter: String? = nil) async throws -> FirewallZonePage? {
@@ -251,6 +480,56 @@ public struct NetworkingClient {
         }
     }
 
+    public func getFirewallZone(siteId: String, zoneId: String) async throws -> FirewallZone? {
+        let result = try await underlyingClient.getFirewallZone(
+            path: .init(firewallZoneId: zoneId, siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return FirewallZone(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func createFirewallZone(siteId: String, request: FirewallZoneRequest) async throws -> FirewallZone? {
+        let result = try await underlyingClient.createFirewallZone(
+            path: .init(siteId: siteId),
+            body: .json(.init(name: request.name, networkIds: request.networkIds))
+        )
+        switch result {
+        case .created(let value):
+            return FirewallZone(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func updateFirewallZone(siteId: String, zoneId: String, request: FirewallZoneRequest) async throws -> FirewallZone? {
+        let result = try await underlyingClient.updateFirewallZone(
+            path: .init(firewallZoneId: zoneId, siteId: siteId),
+            body: .json(.init(name: request.name, networkIds: request.networkIds))
+        )
+        switch result {
+        case .ok(let value):
+            return FirewallZone(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func deleteFirewallZone(siteId: String, zoneId: String) async throws {
+        let result = try await underlyingClient.deleteFirewallZone(
+            path: .init(firewallZoneId: zoneId, siteId: siteId)
+        )
+        switch result {
+        case .ok:
+            return
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
     public func getFirewallPolicies(siteId: String, offset: Int32? = nil, limit: Int32? = nil, filter: String? = nil) async throws -> FirewallPolicyPage? {
         let result = try await underlyingClient.getFirewallPolicies(
             path: .init(siteId: siteId),
@@ -259,6 +538,117 @@ public struct NetworkingClient {
         switch result {
         case .ok(let value):
             return FirewallPolicyPage(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func getFirewallPolicy(siteId: String, policyId: String) async throws -> FirewallPolicy? {
+        let result = try await underlyingClient.getFirewallPolicy(
+            path: .init(firewallPolicyId: policyId, siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return FirewallPolicy(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func createFirewallPolicy(siteId: String, request: FirewallPolicyRequest) async throws -> FirewallPolicy? {
+        let result = try await underlyingClient.createFirewallPolicy(
+            path: .init(siteId: siteId),
+            body: .json(.init(
+                enabled: request.enabled,
+                name: request.name,
+                description: request.description,
+                action: .init(_type: request.actionType),
+                source: .init(zoneId: request.sourceZoneId),
+                destination: .init(zoneId: request.destinationZoneId),
+                ipProtocolScope: .init(ipVersion: request.ipVersion),
+                loggingEnabled: request.loggingEnabled
+            ))
+        )
+        switch result {
+        case .created(let value):
+            return FirewallPolicy(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func updateFirewallPolicy(siteId: String, policyId: String, request: FirewallPolicyRequest) async throws -> FirewallPolicy? {
+        let result = try await underlyingClient.updateFirewallPolicy(
+            path: .init(firewallPolicyId: policyId, siteId: siteId),
+            body: .json(.init(
+                enabled: request.enabled,
+                name: request.name,
+                description: request.description,
+                action: .init(_type: request.actionType),
+                source: .init(zoneId: request.sourceZoneId),
+                destination: .init(zoneId: request.destinationZoneId),
+                ipProtocolScope: .init(ipVersion: request.ipVersion),
+                loggingEnabled: request.loggingEnabled
+            ))
+        )
+        switch result {
+        case .ok(let value):
+            return FirewallPolicy(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func patchFirewallPolicy(siteId: String, policyId: String, loggingEnabled: Bool? = nil) async throws -> FirewallPolicy? {
+        let result = try await underlyingClient.patchFirewallPolicy(
+            path: .init(firewallPolicyId: policyId, siteId: siteId),
+            body: .json(.init(loggingEnabled: loggingEnabled))
+        )
+        switch result {
+        case .ok(let value):
+            return FirewallPolicy(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func deleteFirewallPolicy(siteId: String, policyId: String) async throws {
+        let result = try await underlyingClient.deleteFirewallPolicy(
+            path: .init(firewallPolicyId: policyId, siteId: siteId)
+        )
+        switch result {
+        case .ok:
+            return
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func getFirewallPolicyOrdering(siteId: String, sourceZoneId: String, destinationZoneId: String) async throws -> FirewallPolicyOrdering? {
+        let result = try await underlyingClient.getFirewallPolicyOrdering(
+            path: .init(siteId: siteId),
+            query: .init(sourceFirewallZoneId: sourceZoneId, destinationFirewallZoneId: destinationZoneId)
+        )
+        switch result {
+        case .ok(let value):
+            return FirewallPolicyOrdering(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func updateFirewallPolicyOrdering(siteId: String, sourceZoneId: String, destinationZoneId: String, request: FirewallPolicyOrderingRequest) async throws -> FirewallPolicyOrdering? {
+        let result = try await underlyingClient.updateFirewallPolicyOrdering(
+            path: .init(siteId: siteId),
+            query: .init(sourceFirewallZoneId: sourceZoneId, destinationFirewallZoneId: destinationZoneId),
+            body: .json(.init(orderedFirewallPolicyIds: .init(
+                beforeSystemDefined: request.beforeSystemDefined,
+                afterSystemDefined: request.afterSystemDefined
+            )))
+        )
+        switch result {
+        case .ok(let value):
+            return FirewallPolicyOrdering(from: try value.body.json)
         case .undocumented(statusCode: let code, _):
             throw Self.mapError(statusCode: code)
         }
@@ -279,6 +669,56 @@ public struct NetworkingClient {
         }
     }
 
+    public func getDNSPolicy(siteId: String, policyId: String) async throws -> DNSPolicy? {
+        let result = try await underlyingClient.getDnsPolicy(
+            path: .init(dnsPolicyId: policyId, siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return DNSPolicy(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func createDNSPolicy(siteId: String, request: DNSPolicyRequest) async throws -> DNSPolicy? {
+        let result = try await underlyingClient.createDnsPolicy(
+            path: .init(siteId: siteId),
+            body: .json(.init(_type: request.type, enabled: request.enabled))
+        )
+        switch result {
+        case .created(let value):
+            return DNSPolicy(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func updateDNSPolicy(siteId: String, policyId: String, request: DNSPolicyRequest) async throws -> DNSPolicy? {
+        let result = try await underlyingClient.updateDnsPolicy(
+            path: .init(dnsPolicyId: policyId, siteId: siteId),
+            body: .json(.init(_type: request.type, enabled: request.enabled))
+        )
+        switch result {
+        case .ok(let value):
+            return DNSPolicy(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func deleteDNSPolicy(siteId: String, policyId: String) async throws {
+        let result = try await underlyingClient.deleteDnsPolicy(
+            path: .init(dnsPolicyId: policyId, siteId: siteId)
+        )
+        switch result {
+        case .ok:
+            return
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
     // MARK: - ACL Rules
 
     public func getACLRules(siteId: String, offset: Int32? = nil, limit: Int32? = nil, filter: String? = nil) async throws -> ACLRulePage? {
@@ -289,6 +729,83 @@ public struct NetworkingClient {
         switch result {
         case .ok(let value):
             return ACLRulePage(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func getACLRule(siteId: String, ruleId: String) async throws -> ACLRule? {
+        let result = try await underlyingClient.getAclRule(
+            path: .init(aclRuleId: ruleId, siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return ACLRule(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func createACLRule(siteId: String, request: ACLRuleRequest) async throws -> ACLRule? {
+        let action = Operations.createAclRule.Input.Body.jsonPayload.actionPayload(rawValue: request.action) ?? .ALLOW
+        let result = try await underlyingClient.createAclRule(
+            path: .init(siteId: siteId),
+            body: .json(.init(_type: request.type, enabled: request.enabled, name: request.name, description: request.description, action: action))
+        )
+        switch result {
+        case .created(let value):
+            return ACLRule(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func updateACLRule(siteId: String, ruleId: String, request: ACLRuleRequest) async throws -> ACLRule? {
+        let action = Operations.updateAclRule.Input.Body.jsonPayload.actionPayload(rawValue: request.action) ?? .ALLOW
+        let result = try await underlyingClient.updateAclRule(
+            path: .init(aclRuleId: ruleId, siteId: siteId),
+            body: .json(.init(_type: request.type, enabled: request.enabled, name: request.name, description: request.description, action: action))
+        )
+        switch result {
+        case .ok(let value):
+            return ACLRule(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func deleteACLRule(siteId: String, ruleId: String) async throws {
+        let result = try await underlyingClient.deleteAclRule(
+            path: .init(aclRuleId: ruleId, siteId: siteId)
+        )
+        switch result {
+        case .ok:
+            return
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func getACLRuleOrdering(siteId: String) async throws -> ACLRuleOrdering? {
+        let result = try await underlyingClient.getAclRuleOrdering(
+            path: .init(siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return ACLRuleOrdering(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func updateACLRuleOrdering(siteId: String, request: ACLRuleOrderingRequest) async throws -> ACLRuleOrdering? {
+        let result = try await underlyingClient.updateAclRuleOrdering(
+            path: .init(siteId: siteId),
+            body: .json(.init(orderedAclRuleIds: request.orderedIds))
+        )
+        switch result {
+        case .ok(let value):
+            return ACLRuleOrdering(from: try value.body.json)
         case .undocumented(statusCode: let code, _):
             throw Self.mapError(statusCode: code)
         }
@@ -378,6 +895,42 @@ public struct NetworkingClient {
         }
     }
 
+    public func getSwitchStack(siteId: String, stackId: String) async throws -> SwitchStack? {
+        let result = try await underlyingClient.getSwitchStack(
+            path: .init(switchStackId: stackId, siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return SwitchStack(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func getMCLAGDomain(siteId: String, domainId: String) async throws -> MCLAGDomain? {
+        let result = try await underlyingClient.getMcLagDomain(
+            path: .init(mcLagDomainId: domainId, siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return MCLAGDomain(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func getLAG(siteId: String, lagId: String) async throws -> LAG? {
+        let result = try await underlyingClient.getLag(
+            path: .init(lagId: lagId, siteId: siteId)
+        )
+        switch result {
+        case .ok(let value):
+            return LAG(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
     // MARK: - RADIUS
 
     public func getRADIUSProfiles(siteId: String, offset: Int32? = nil, limit: Int32? = nil) async throws -> RADIUSProfilePage? {
@@ -403,6 +956,40 @@ public struct NetworkingClient {
         switch result {
         case .ok(let value):
             return VoucherPage(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func createVouchers(siteId: String, request: VoucherRequest) async throws -> CreatedVouchers? {
+        let result = try await underlyingClient.createVouchers(
+            path: .init(siteId: siteId),
+            body: .json(.init(
+                count: request.count,
+                name: request.name,
+                authorizedGuestLimit: request.authorizedGuestLimit,
+                timeLimitMinutes: request.timeLimitMinutes,
+                dataUsageLimitMBytes: request.dataUsageLimitMBytes,
+                rxRateLimitKbps: request.rxRateLimitKbps,
+                txRateLimitKbps: request.txRateLimitKbps
+            ))
+        )
+        switch result {
+        case .created(let value):
+            return CreatedVouchers(from: try value.body.json)
+        case .undocumented(statusCode: let code, _):
+            throw Self.mapError(statusCode: code)
+        }
+    }
+
+    public func deleteVouchers(siteId: String, filter: String) async throws -> DeletedVouchersResult? {
+        let result = try await underlyingClient.deleteVouchers(
+            path: .init(siteId: siteId),
+            query: .init(filter: filter)
+        )
+        switch result {
+        case .ok(let value):
+            return DeletedVouchersResult(from: try value.body.json)
         case .undocumented(statusCode: let code, _):
             throw Self.mapError(statusCode: code)
         }
