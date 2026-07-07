@@ -36,6 +36,32 @@ public struct FirewallZoneRequest {
     }
 }
 
+// MARK: - Firewall Policy Traffic Filters
+
+public enum FirewallPolicySourceTrafficFilter {
+    case ipAddress(Components.Schemas.IntegrationFirewallPolicySourceIpAddressFilterDto)
+    case ipv6Iid(Components.Schemas.IntegrationFirewallPolicySourceIpv6IidFilterDto)
+    case macAddress(Components.Schemas.IntegrationFirewallPolicySourceMacAddressFilterDto)
+    case network(Components.Schemas.IntegrationFirewallPolicySourceNetworkFilterDto)
+    case port(Components.Schemas.IntegrationFirewallPolicySourcePortFilterDto)
+    case region(Components.Schemas.IntegrationFirewallPolicySourceRegionFilterDto)
+    case siteToSiteVpnTunnel(Components.Schemas.IntegrationFirewallPolicySourceSiteToSiteVpnTunnelFilterDto)
+    case vpnServer(Components.Schemas.IntegrationFirewallPolicySourceVpnServerFilterDto)
+}
+
+public enum FirewallPolicyDestinationTrafficFilter {
+    case application(Components.Schemas.IntegrationFirewallPolicyDestinationApplicationFilterDto)
+    case applicationCategory(Components.Schemas.IntegrationFirewallPolicyDestinationApplicationCategoryFilterDto)
+    case domain(Components.Schemas.IntegrationFirewallPolicyDestinationDomainFilterDto)
+    case ipAddress(Components.Schemas.IntegrationFirewallPolicyDestinationIpAddressFilterDto)
+    case ipv6Iid(Components.Schemas.IntegrationFirewallPolicyDestinationIpv6IidFilterDto)
+    case network(Components.Schemas.IntegrationFirewallPolicyDestinationNetworkFilterDto)
+    case port(Components.Schemas.IntegrationFirewallPolicyDestinationPortFilterDto)
+    case region(Components.Schemas.IntegrationFirewallPolicyDestinationRegionFilterDto)
+    case siteToSiteVpnTunnel(Components.Schemas.IntegrationFirewallPolicyDestinationSiteToSiteVpnTunnelFilterDto)
+    case vpnServer(Components.Schemas.IntegrationFirewallPolicyDestinationVpnServerFilterDto)
+}
+
 // MARK: - Firewall Policy detail + request
 
 public struct FirewallPolicy {
@@ -45,14 +71,19 @@ public struct FirewallPolicy {
     public let description: String?
     public let index: Int32
     public let actionType: String
+    public let allowReturnTraffic: Bool?
     public let sourceZoneId: String
+    public let sourceTrafficFilter: FirewallPolicySourceTrafficFilter?
     public let destinationZoneId: String
+    public let destinationTrafficFilter: FirewallPolicyDestinationTrafficFilter?
     public let ipVersion: String
     public let loggingEnabled: Bool
 
     private init(
         id: String, enabled: Bool, name: String, description: String?, index: Int32,
-        actionType: String, sourceZoneId: String, destinationZoneId: String,
+        actionType: String, allowReturnTraffic: Bool?,
+        sourceZoneId: String, sourceTrafficFilter: FirewallPolicySourceTrafficFilter?,
+        destinationZoneId: String, destinationTrafficFilter: FirewallPolicyDestinationTrafficFilter?,
         ipVersion: String, loggingEnabled: Bool
     ) {
         self.id = id
@@ -61,45 +92,216 @@ public struct FirewallPolicy {
         self.description = description
         self.index = index
         self.actionType = actionType
+        self.allowReturnTraffic = allowReturnTraffic
         self.sourceZoneId = sourceZoneId
+        self.sourceTrafficFilter = sourceTrafficFilter
         self.destinationZoneId = destinationZoneId
+        self.destinationTrafficFilter = destinationTrafficFilter
         self.ipVersion = ipVersion
         self.loggingEnabled = loggingEnabled
     }
 
     internal init(from body: Operations.getFirewallPolicy.Output.Ok.Body.jsonPayload) {
+        let actionType: String
+        var allowReturnTraffic: Bool?
+        switch body.action {
+        case .ALLOW(let dto):
+            actionType = "ALLOW"
+            allowReturnTraffic = dto.value2.allowReturnTraffic
+        case .BLOCK: actionType = "BLOCK"
+        case .REJECT: actionType = "REJECT"
+        }
+        let ipVersion: String
+        switch body.ipProtocolScope {
+        case .IPV4: ipVersion = "IPV4"
+        case .IPV6: ipVersion = "IPV6"
+        case .IPV4_AND_IPV6: ipVersion = "IPV4_AND_IPV6"
+        }
         self.init(
             id: body.id, enabled: body.enabled, name: body.name, description: body.description,
-            index: body.index, actionType: body.action._type, sourceZoneId: body.source.zoneId,
-            destinationZoneId: body.destination.zoneId, ipVersion: body.ipProtocolScope.ipVersion,
-            loggingEnabled: body.loggingEnabled
+            index: body.index, actionType: actionType, allowReturnTraffic: allowReturnTraffic,
+            sourceZoneId: body.source.zoneId,
+            sourceTrafficFilter: body.source.trafficFilter.map { f in
+                switch f {
+                case .IP_ADDRESS(let dto): return .ipAddress(dto)
+                case .IPV6_IID(let dto): return .ipv6Iid(dto)
+                case .MAC_ADDRESS(let dto): return .macAddress(dto)
+                case .NETWORK(let dto): return .network(dto)
+                case .PORT(let dto): return .port(dto)
+                case .REGION(let dto): return .region(dto)
+                case .SITE_TO_SITE_VPN_TUNNEL(let dto): return .siteToSiteVpnTunnel(dto)
+                case .VPN_SERVER(let dto): return .vpnServer(dto)
+                }
+            },
+            destinationZoneId: body.destination.zoneId,
+            destinationTrafficFilter: body.destination.trafficFilter.map { f in
+                switch f {
+                case .APPLICATION(let dto): return .application(dto)
+                case .APPLICATION_CATEGORY(let dto): return .applicationCategory(dto)
+                case .DOMAIN(let dto): return .domain(dto)
+                case .IP_ADDRESS(let dto): return .ipAddress(dto)
+                case .IPV6_IID(let dto): return .ipv6Iid(dto)
+                case .NETWORK(let dto): return .network(dto)
+                case .PORT(let dto): return .port(dto)
+                case .REGION(let dto): return .region(dto)
+                case .SITE_TO_SITE_VPN_TUNNEL(let dto): return .siteToSiteVpnTunnel(dto)
+                case .VPN_SERVER(let dto): return .vpnServer(dto)
+                }
+            },
+            ipVersion: ipVersion, loggingEnabled: body.loggingEnabled
         )
     }
 
     internal init(from body: Operations.patchFirewallPolicy.Output.Ok.Body.jsonPayload) {
+        let actionType: String
+        var allowReturnTraffic: Bool?
+        switch body.action {
+        case .ALLOW(let dto):
+            actionType = "ALLOW"
+            allowReturnTraffic = dto.value2.allowReturnTraffic
+        case .BLOCK: actionType = "BLOCK"
+        case .REJECT: actionType = "REJECT"
+        }
+        let ipVersion: String
+        switch body.ipProtocolScope {
+        case .IPV4: ipVersion = "IPV4"
+        case .IPV6: ipVersion = "IPV6"
+        case .IPV4_AND_IPV6: ipVersion = "IPV4_AND_IPV6"
+        }
         self.init(
             id: body.id, enabled: body.enabled, name: body.name, description: body.description,
-            index: body.index, actionType: body.action._type, sourceZoneId: body.source.zoneId,
-            destinationZoneId: body.destination.zoneId, ipVersion: body.ipProtocolScope.ipVersion,
-            loggingEnabled: body.loggingEnabled
+            index: body.index, actionType: actionType, allowReturnTraffic: allowReturnTraffic,
+            sourceZoneId: body.source.zoneId,
+            sourceTrafficFilter: body.source.trafficFilter.map { f in
+                switch f {
+                case .IP_ADDRESS(let dto): return .ipAddress(dto)
+                case .IPV6_IID(let dto): return .ipv6Iid(dto)
+                case .MAC_ADDRESS(let dto): return .macAddress(dto)
+                case .NETWORK(let dto): return .network(dto)
+                case .PORT(let dto): return .port(dto)
+                case .REGION(let dto): return .region(dto)
+                case .SITE_TO_SITE_VPN_TUNNEL(let dto): return .siteToSiteVpnTunnel(dto)
+                case .VPN_SERVER(let dto): return .vpnServer(dto)
+                }
+            },
+            destinationZoneId: body.destination.zoneId,
+            destinationTrafficFilter: body.destination.trafficFilter.map { f in
+                switch f {
+                case .APPLICATION(let dto): return .application(dto)
+                case .APPLICATION_CATEGORY(let dto): return .applicationCategory(dto)
+                case .DOMAIN(let dto): return .domain(dto)
+                case .IP_ADDRESS(let dto): return .ipAddress(dto)
+                case .IPV6_IID(let dto): return .ipv6Iid(dto)
+                case .NETWORK(let dto): return .network(dto)
+                case .PORT(let dto): return .port(dto)
+                case .REGION(let dto): return .region(dto)
+                case .SITE_TO_SITE_VPN_TUNNEL(let dto): return .siteToSiteVpnTunnel(dto)
+                case .VPN_SERVER(let dto): return .vpnServer(dto)
+                }
+            },
+            ipVersion: ipVersion, loggingEnabled: body.loggingEnabled
         )
     }
 
     internal init(from body: Operations.updateFirewallPolicy.Output.Ok.Body.jsonPayload) {
+        let actionType: String
+        var allowReturnTraffic: Bool?
+        switch body.action {
+        case .ALLOW(let dto):
+            actionType = "ALLOW"
+            allowReturnTraffic = dto.value2.allowReturnTraffic
+        case .BLOCK: actionType = "BLOCK"
+        case .REJECT: actionType = "REJECT"
+        }
+        let ipVersion: String
+        switch body.ipProtocolScope {
+        case .IPV4: ipVersion = "IPV4"
+        case .IPV6: ipVersion = "IPV6"
+        case .IPV4_AND_IPV6: ipVersion = "IPV4_AND_IPV6"
+        }
         self.init(
             id: body.id, enabled: body.enabled, name: body.name, description: body.description,
-            index: body.index, actionType: body.action._type, sourceZoneId: body.source.zoneId,
-            destinationZoneId: body.destination.zoneId, ipVersion: body.ipProtocolScope.ipVersion,
-            loggingEnabled: body.loggingEnabled
+            index: body.index, actionType: actionType, allowReturnTraffic: allowReturnTraffic,
+            sourceZoneId: body.source.zoneId,
+            sourceTrafficFilter: body.source.trafficFilter.map { f in
+                switch f {
+                case .IP_ADDRESS(let dto): return .ipAddress(dto)
+                case .IPV6_IID(let dto): return .ipv6Iid(dto)
+                case .MAC_ADDRESS(let dto): return .macAddress(dto)
+                case .NETWORK(let dto): return .network(dto)
+                case .PORT(let dto): return .port(dto)
+                case .REGION(let dto): return .region(dto)
+                case .SITE_TO_SITE_VPN_TUNNEL(let dto): return .siteToSiteVpnTunnel(dto)
+                case .VPN_SERVER(let dto): return .vpnServer(dto)
+                }
+            },
+            destinationZoneId: body.destination.zoneId,
+            destinationTrafficFilter: body.destination.trafficFilter.map { f in
+                switch f {
+                case .APPLICATION(let dto): return .application(dto)
+                case .APPLICATION_CATEGORY(let dto): return .applicationCategory(dto)
+                case .DOMAIN(let dto): return .domain(dto)
+                case .IP_ADDRESS(let dto): return .ipAddress(dto)
+                case .IPV6_IID(let dto): return .ipv6Iid(dto)
+                case .NETWORK(let dto): return .network(dto)
+                case .PORT(let dto): return .port(dto)
+                case .REGION(let dto): return .region(dto)
+                case .SITE_TO_SITE_VPN_TUNNEL(let dto): return .siteToSiteVpnTunnel(dto)
+                case .VPN_SERVER(let dto): return .vpnServer(dto)
+                }
+            },
+            ipVersion: ipVersion, loggingEnabled: body.loggingEnabled
         )
     }
 
     internal init(from body: Operations.createFirewallPolicy.Output.Created.Body.jsonPayload) {
+        let actionType: String
+        var allowReturnTraffic: Bool?
+        switch body.action {
+        case .ALLOW(let dto):
+            actionType = "ALLOW"
+            allowReturnTraffic = dto.value2.allowReturnTraffic
+        case .BLOCK: actionType = "BLOCK"
+        case .REJECT: actionType = "REJECT"
+        }
+        let ipVersion: String
+        switch body.ipProtocolScope {
+        case .IPV4: ipVersion = "IPV4"
+        case .IPV6: ipVersion = "IPV6"
+        case .IPV4_AND_IPV6: ipVersion = "IPV4_AND_IPV6"
+        }
         self.init(
             id: body.id, enabled: body.enabled, name: body.name, description: body.description,
-            index: body.index, actionType: body.action._type, sourceZoneId: body.source.zoneId,
-            destinationZoneId: body.destination.zoneId, ipVersion: body.ipProtocolScope.ipVersion,
-            loggingEnabled: body.loggingEnabled
+            index: body.index, actionType: actionType, allowReturnTraffic: allowReturnTraffic,
+            sourceZoneId: body.source.zoneId,
+            sourceTrafficFilter: body.source.trafficFilter.map { f in
+                switch f {
+                case .IP_ADDRESS(let dto): return .ipAddress(dto)
+                case .IPV6_IID(let dto): return .ipv6Iid(dto)
+                case .MAC_ADDRESS(let dto): return .macAddress(dto)
+                case .NETWORK(let dto): return .network(dto)
+                case .PORT(let dto): return .port(dto)
+                case .REGION(let dto): return .region(dto)
+                case .SITE_TO_SITE_VPN_TUNNEL(let dto): return .siteToSiteVpnTunnel(dto)
+                case .VPN_SERVER(let dto): return .vpnServer(dto)
+                }
+            },
+            destinationZoneId: body.destination.zoneId,
+            destinationTrafficFilter: body.destination.trafficFilter.map { f in
+                switch f {
+                case .APPLICATION(let dto): return .application(dto)
+                case .APPLICATION_CATEGORY(let dto): return .applicationCategory(dto)
+                case .DOMAIN(let dto): return .domain(dto)
+                case .IP_ADDRESS(let dto): return .ipAddress(dto)
+                case .IPV6_IID(let dto): return .ipv6Iid(dto)
+                case .NETWORK(let dto): return .network(dto)
+                case .PORT(let dto): return .port(dto)
+                case .REGION(let dto): return .region(dto)
+                case .SITE_TO_SITE_VPN_TUNNEL(let dto): return .siteToSiteVpnTunnel(dto)
+                case .VPN_SERVER(let dto): return .vpnServer(dto)
+                }
+            },
+            ipVersion: ipVersion, loggingEnabled: body.loggingEnabled
         )
     }
 }

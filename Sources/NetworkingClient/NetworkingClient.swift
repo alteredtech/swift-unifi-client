@@ -139,7 +139,7 @@ public struct NetworkingClient {
     public func executePortAction(siteId: String, deviceId: String, portIdx: Int32, action: String) async throws {
         let result = try await underlyingClient.executePortAction(
             path: .init(portIdx: portIdx, siteId: siteId, deviceId: deviceId),
-            body: .json(.init(action: action))
+            body: .json(.POWER_CYCLE(.init(value1: .init(action: action))))
         )
         switch result {
         case .ok:
@@ -152,7 +152,7 @@ public struct NetworkingClient {
     public func executeDeviceAction(siteId: String, deviceId: String, action: String) async throws {
         let result = try await underlyingClient.executeAdoptedDeviceAction(
             path: .init(siteId: siteId, deviceId: deviceId),
-            body: .json(.init(action: action))
+            body: .json(.RESTART(.init(value1: .init(action: action))))
         )
         switch result {
         case .ok:
@@ -163,13 +163,23 @@ public struct NetworkingClient {
     }
 
     public func executeClientAction(siteId: String, clientId: String, action: String) async throws -> String? {
+        let requestBody: Operations.executeConnectedClientAction.Input.Body.jsonPayload
+        switch action {
+        case "UNAUTHORIZE_GUEST_ACCESS":
+            requestBody = .UNAUTHORIZE_GUEST_ACCESS(.init(value1: .init(action: action)))
+        default:
+            requestBody = .AUTHORIZE_GUEST_ACCESS(.init(value1: .init(action: action), value2: .init()))
+        }
         let result = try await underlyingClient.executeConnectedClientAction(
             path: .init(clientId: clientId, siteId: siteId),
-            body: .json(.init(action: action))
+            body: .json(requestBody)
         )
         switch result {
         case .ok(let value):
-            return (try value.body.json).action
+            switch try value.body.json {
+            case .AUTHORIZE_GUEST_ACCESS(let dto): return dto.value1.action
+            case .UNAUTHORIZE_GUEST_ACCESS(let dto): return dto.value1.action
+            }
         case .undocumented(statusCode: let code, _):
             throw Self.mapError(statusCode: code)
         }
@@ -556,16 +566,28 @@ public struct NetworkingClient {
     }
 
     public func createFirewallPolicy(siteId: String, request: FirewallPolicyRequest) async throws -> FirewallPolicy? {
+        let action: Operations.createFirewallPolicy.Input.Body.jsonPayload.actionPayload
+        switch request.actionType {
+        case "BLOCK": action = .BLOCK(.init(value1: .init(_type: "BLOCK")))
+        case "REJECT": action = .REJECT(.init(value1: .init(_type: "REJECT")))
+        default: action = .ALLOW(.init(value1: .init(_type: "ALLOW"), value2: .init()))
+        }
+        let ipProtocolScope: Operations.createFirewallPolicy.Input.Body.jsonPayload.ipProtocolScopePayload
+        switch request.ipVersion {
+        case "IPV6": ipProtocolScope = .IPV6(.init(value1: .init(ipVersion: "IPV6"), value2: .init()))
+        case "IPV4_AND_IPV6": ipProtocolScope = .IPV4_AND_IPV6(.init(value1: .init(ipVersion: "IPV4_AND_IPV6"), value2: .init()))
+        default: ipProtocolScope = .IPV4(.init(value1: .init(ipVersion: "IPV4"), value2: .init()))
+        }
         let result = try await underlyingClient.createFirewallPolicy(
             path: .init(siteId: siteId),
             body: .json(.init(
                 enabled: request.enabled,
                 name: request.name,
                 description: request.description,
-                action: .init(_type: request.actionType),
+                action: action,
                 source: .init(zoneId: request.sourceZoneId),
                 destination: .init(zoneId: request.destinationZoneId),
-                ipProtocolScope: .init(ipVersion: request.ipVersion),
+                ipProtocolScope: ipProtocolScope,
                 loggingEnabled: request.loggingEnabled
             ))
         )
@@ -578,16 +600,28 @@ public struct NetworkingClient {
     }
 
     public func updateFirewallPolicy(siteId: String, policyId: String, request: FirewallPolicyRequest) async throws -> FirewallPolicy? {
+        let action: Operations.updateFirewallPolicy.Input.Body.jsonPayload.actionPayload
+        switch request.actionType {
+        case "BLOCK": action = .BLOCK(.init(value1: .init(_type: "BLOCK")))
+        case "REJECT": action = .REJECT(.init(value1: .init(_type: "REJECT")))
+        default: action = .ALLOW(.init(value1: .init(_type: "ALLOW"), value2: .init()))
+        }
+        let ipProtocolScope: Operations.updateFirewallPolicy.Input.Body.jsonPayload.ipProtocolScopePayload
+        switch request.ipVersion {
+        case "IPV6": ipProtocolScope = .IPV6(.init(value1: .init(ipVersion: "IPV6"), value2: .init()))
+        case "IPV4_AND_IPV6": ipProtocolScope = .IPV4_AND_IPV6(.init(value1: .init(ipVersion: "IPV4_AND_IPV6"), value2: .init()))
+        default: ipProtocolScope = .IPV4(.init(value1: .init(ipVersion: "IPV4"), value2: .init()))
+        }
         let result = try await underlyingClient.updateFirewallPolicy(
             path: .init(firewallPolicyId: policyId, siteId: siteId),
             body: .json(.init(
                 enabled: request.enabled,
                 name: request.name,
                 description: request.description,
-                action: .init(_type: request.actionType),
+                action: action,
                 source: .init(zoneId: request.sourceZoneId),
                 destination: .init(zoneId: request.destinationZoneId),
-                ipProtocolScope: .init(ipVersion: request.ipVersion),
+                ipProtocolScope: ipProtocolScope,
                 loggingEnabled: request.loggingEnabled
             ))
         )
