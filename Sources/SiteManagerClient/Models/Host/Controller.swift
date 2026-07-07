@@ -74,7 +74,7 @@ public struct Controller {
         self.swaiVersion = response?.swaiVersion
         self.type = response?._type
         self.uiVersion = response?.uiVersion
-        self.unadoptedDevices = response?.unadoptedDevices
+        self.unadoptedDevices = nil
         self.updatable = response?.updatable
         self.updateAvailable = response?.updateAvailable
         self.version = response?.version

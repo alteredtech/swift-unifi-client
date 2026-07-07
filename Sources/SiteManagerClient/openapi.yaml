@@ -1,27 +1,19 @@
 openapi: 3.1.0
 info:
-  title: UniFi API
-  description: |-
-    The UniFi API was created to enable developers to programmatically monitor and manage UniFi deployments at scale. It provides robust tools to access and control your UniFi devices’ data, allowing you to retrieve detailed information, monitor performance, and manage your network infrastructure efficiently.  
- 
-    UniFi API Version 0.1 centers around extracting data from the UniFi Site Manager (unifi.ui.com). Future versions will expand support to include more granular configurations, allowing management of individual sites and the devices within those sites.  
- 
-    Your feedback is crucial in helping us enhance and customize the API to better meet your needs.
-
-  termsOfService: http://swagger.io/terms/
-  version: 0.0.1
+  title: UniFi Site Manager API
+  version: 1.0.0
 servers:
   - url: https://api.ui.com
 paths:
-  /ea/hosts:
+  /v1/hosts:
     get:
       tags:
         - Host
       summary: List Hosts
       description: |-
-        Retrieve a list of all hosts associated with the UI account making the API call.
+        Retrieves a list of all hosts associated with the UI account making the API call.
 
-        **Note**: The structure of userData and reportedState may vary depending on the UniFi OS or Network Server version. The example provided is based on UniFi OS 4.0.6.
+        **Note**: The structure of userData and reportedState may vary depending on the UniFi OS or Network Server version.
       operationId: listHosts
       parameters:
         - in: header
@@ -29,6 +21,16 @@ paths:
           schema:
             type: string
           required: true
+        - in: query
+          name: pageSize
+          schema:
+            type: string
+          description: Number of items to return per page
+        - in: query
+          name: nextToken
+          schema:
+            type: string
+          description: Token for pagination to retrieve the next set of results
       responses:
         '200':
           description: Successful operation
@@ -42,16 +44,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
         '429':
           description: Rate Limit Reached
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-            text/plain:
               schema:
                 $ref: '#/components/schemas/Error'
           headers:
@@ -65,28 +61,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
         '502':
           description: Bad gateway
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
-  /ea/hosts/{id}:
+  /v1/hosts/{id}:
     get:
       tags:
         - Host
       summary: Get Host by ID
       description: |-
-        Retrieve detailed information about a specific host by ID.
+        Retrieves detailed information about a specific host by ID.
 
-        **Note**: The structure of userData and reportedState may vary depending on the UniFi OS or Network Server version. The example provided is based on UniFi OS 4.0.6.
-      operationId: getHost
+        **Note**: The structure of userData and reportedState may vary depending on the UniFi OS or Network Server version.
+      operationId: getHostByID
       parameters:
         - in: header
           name: X-API-KEY
@@ -111,25 +101,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':
           description: Not Found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
         '429':
           description: Rate Limit Reached
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-            text/plain:
               schema:
                 $ref: '#/components/schemas/Error'
           headers:
@@ -143,34 +124,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
         '502':
           description: Bad gateway
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
-  /ea/sites:
+  /v1/sites:
     get:
       tags:
         - Sites
       summary: List Sites
       description: |-
-        Retrieve a list of all sites associated with the UI account making the API call.
+        Retrieves a list of all sites (from hosts running the UniFi Network application) associated with the UI account making the API call.
 
-        **Note**: The structure of meta and statistics may vary depending on the UniFi OS or Network Server version. The example provided is based on UniFi OS 4.0.6.
-      operationId: getSites
+        **Note**: The structure of meta and statistics may vary depending on the UniFi OS or Network Server version.
+      operationId: listSites
       parameters:
         - in: header
           name: X-API-KEY
           schema:
             type: string
           required: true
+        - in: query
+          name: pageSize
+          schema:
+            type: string
+          description: Number of items to return per page
+        - in: query
+          name: nextToken
+          schema:
+            type: string
+          description: Token for pagination to retrieve the next set of results
       responses:
         '200':
           description: Successful operation
@@ -184,16 +169,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
         '429':
           description: Rate Limit Reached
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-            text/plain:
               schema:
                 $ref: '#/components/schemas/Error'
           headers:
@@ -202,12 +181,9 @@ paths:
                 type: string
                 examples: [5]
         '500':
-          description: Failed to get host
+          description: Failed to list sites
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-            text/plain:
               schema:
                 $ref: '#/components/schemas/Error'
         '502':
@@ -216,19 +192,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
-  /ea/devices:
+  /v1/devices:
     get:
       tags:
         - Devices
       summary: List Devices
       description: |-
-        Retrieve a list of UniFi devices managed by hosts where the UI account making the API call is the owner or a super admin.
+        Retrieves a list of UniFi devices managed by hosts where the UI account making the API call is the owner or a super admin.
 
-        **Note**: The structure of devices.uidb may vary depending on the UniFi OS or Network Server version. The example provided is based on UniFi OS 4.0.6.
-      operationId: getDevices
+        **Note**: The structure of devices.uidb may vary depending on the UniFi OS or Network Server version.
+      operationId: listDevices
       parameters:
         - in: header
           name: X-API-KEY
@@ -241,10 +214,22 @@ paths:
             type: array
             items:
               type: string
+          description: List of host IDs to filter the results
         - in: query
           name: time
           schema:
             type: string
+          description: Last processed timestamp of devices in RFC3339 format
+        - in: query
+          name: pageSize
+          schema:
+            type: string
+          description: Number of items to return per page
+        - in: query
+          name: nextToken
+          schema:
+            type: string
+          description: Token for pagination to retrieve the next set of results
       responses:
         '200':
           description: Successful operation
@@ -252,13 +237,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AllSiteDevices'
-        '401':
-          description: Unauthorized access
+        '400':
+          description: Bad request
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
@@ -267,21 +255,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
           headers:
             Retry-After:
               schema:
                 type: string
                 examples: [5]
         '500':
-          description: Failed to get host
+          description: Failed to list devices
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-            text/plain:
               schema:
                 $ref: '#/components/schemas/Error'
         '502':
@@ -290,17 +272,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
-  /ea/isp-metrics/{type}:
+  /v1/isp-metrics/{type}:
     get:
       tags:
         - ISP
         - Metrics
       summary: Get ISP Metrics
       description: |-
-        Retrieve ISP metrics data for all sites linked to the UI account’s API key. 5-minute metrics are available for at least 24 hours, and 1-hour metrics for at least 30 days.
+        Retrieves ISP metrics data for all sites linked to the UI account's API key. 5-minute interval metrics are available for at least 24 hours, and 1-hour interval metrics are available for at least 30 days.
       operationId: getISPMetrics
       parameters:
         - in: header
@@ -316,22 +295,22 @@ paths:
             enum: [5m, 1h]
             default: 5m
           required: true
-          description: Specify whether metrics are returned using 5m or 1h intervals.
+          description: Specifies whether metrics are returned using 5m or 1h intervals.
         - in: query
           name: beginTimeStamp
           schema:
             type: string
-          description: The earliest timestamp to start retrieving data from.
+          description: The earliest timestamp to retrieve data from (RFC3339 format).
         - in: query
           name: endTimeStamp
           schema:
             type: string
-          description: The latest timestamp up to which data will be retrieved.
+          description: The latest timestamp to retrieve data up to (RFC3339 format).
         - in: query
           name: duration
           schema:
             type: string
-          description: Specifies the time range of metrics to be retrieved, starting from when the request is made. Supports 24h for 5-minute metrics, and 7d or 30d for 1-hour metrics. This **cannot** be used with `beginTimestamp` or `endTimestamp`.
+          description: Specifies the time range of metrics to retrieve. Cannot be used with beginTimestamp or endTimestamp.
       responses:
         '200':
           description: Successful operation
@@ -339,13 +318,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ISPMetric'
-        '401':
-          description: Unauthorized access
+        '400':
+          description: Invalid parameter
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
@@ -354,21 +336,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
           headers:
             Retry-After:
               schema:
                 type: string
                 examples: [5]
         '500':
-          description: Failed to get host
+          description: Failed to get ISP metrics
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-            text/plain:
               schema:
                 $ref: '#/components/schemas/Error'
         '502':
@@ -377,17 +353,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
-  /ea/isp-metrics/{type}/query:
+  /v1/isp-metrics/{type}/query:
     post:
       tags:
         - ISP
         - Metrics
       summary: Query ISP Metrics
       description: |-
-        Retrieve ISP metrics data based on specific query parameters. 5-minute metrics are available for at least 24 hours, and 1-hour metrics for at least 30 days.
+        Retrieves ISP metrics data based on specific query parameters. 5-minute interval metrics are available for at least 24 hours, and 1-hour interval metrics are available for at least 30 days.
 
         **Note**: If the UI account lacks access to all requested sites, a 502 error is returned. If partial access is granted, the response will include `status: partialSuccess`.
       operationId: queryISPMetrics
@@ -405,7 +378,7 @@ paths:
             enum: [5m, 1h]
             default: 5m
           required: true
-          description: Specify whether metrics are returned using 5m or 1h intervals.
+          description: Specifies whether metrics are returned using 5m or 1h intervals.
       requestBody:
         required: true
         content:
@@ -419,13 +392,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ISPMetrics'
-        '401':
-          description: Unauthorized access
+        '400':
+          description: Invalid parameter
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
@@ -434,21 +410,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/Error'
           headers:
             Retry-After:
               schema:
                 type: string
                 examples: [5]
         '500':
-          description: Failed to get host
+          description: Failed to query ISP metrics
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-            text/plain:
               schema:
                 $ref: '#/components/schemas/Error'
         '502':
@@ -457,7 +427,175 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-            text/plain:
+  /v1/sd-wan-configs:
+    get:
+      tags:
+        - SD-WAN
+      summary: List SD-WAN Configs
+      description: Retrieves a list of all hub-and-spoke SD-WAN configurations associated with the UI account making the API call.
+      operationId: listSDWanConfigs
+      parameters:
+        - in: header
+          name: X-API-KEY
+          schema:
+            type: string
+          required: true
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SDWanConfigsList'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limit Reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              schema:
+                type: string
+                examples: [5]
+        '500':
+          description: Failed to list SD-WAN configs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Bad gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/sd-wan-configs/{id}:
+    get:
+      tags:
+        - SD-WAN
+      summary: Get SD-WAN Config by ID
+      description: Retrieves detailed information about a specific SD-WAN configuration by ID.
+      operationId: getSDWanConfigByID
+      parameters:
+        - in: header
+          name: X-API-KEY
+          schema:
+            type: string
+          required: true
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+          description: Unique identifier of the SD-WAN configuration
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SDWanConfigDetail'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limit Reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              schema:
+                type: string
+                examples: [5]
+        '500':
+          description: Failed to get SD-WAN config
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Bad gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/sd-wan-configs/{id}/status:
+    get:
+      tags:
+        - SD-WAN
+      summary: Get SD-WAN Config Status
+      description: Retrieves the status of a specific SD-WAN configuration, including deployment progress, errors, and associated hubs.
+      operationId: getSDWanConfigStatus
+      parameters:
+        - in: header
+          name: X-API-KEY
+          schema:
+            type: string
+          required: true
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+          description: Unique identifier of the SD-WAN configuration
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SDWanConfigStatusResponse'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limit Reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              schema:
+                type: string
+                examples: [5]
+        '500':
+          description: Failed to get SD-WAN config status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Bad gateway
+          content:
+            application/json:
               schema:
                 $ref: '#/components/schemas/Error'
 components:
@@ -467,13 +605,12 @@ components:
       properties:
         traceId:
           type: string
-          examples: [a7dc15e0eb4527142d7823515b15f87d]
         message:
           type: string
-          examples: [examples]
         httpStatusCode:
           type: integer
-          examples: [200]
+        nextToken:
+          type: string
         data:
           type: array
           items:
@@ -483,13 +620,10 @@ components:
       properties:
         traceId:
           type: string
-          examples: [a7dc15e0eb4527142d7823515b15f87d]
         message:
           type: string
-          examples: [examples]
         httpStatusCode:
           type: integer
-          examples: [200]
         data:
           $ref: '#/components/schemas/Host'
     Host:
@@ -698,16 +832,10 @@ components:
           type: string
         uiVersion:
           type: string
-        unadoptedDevices:
-          type: array
-          items:
-            type: object
-            properties:
         updatable:
           type: boolean
         updateAvailable:
           type: string
-          format: nullable
         version:
           type: string
         features:
@@ -820,11 +948,6 @@ components:
           type: array
           items:
             type: string
-        consolesOnSameLocalNetwork:
-          type: array
-          items:
-            type: object
-            properties:
         controller_uuid:
           type: string
         controllers:
@@ -836,7 +959,6 @@ components:
           format: int32
         deviceErrorCode:
           type: string
-          format: nullable
         deviceState:
           type: string
         deviceStateLastChanged:
@@ -851,7 +973,6 @@ components:
           properties:
             latestAvailableVersion:
               type: string
-              format: nullable
         hardware:
           $ref: '#/components/schemas/Hardware'
         host_type:
@@ -919,11 +1040,6 @@ components:
                   type: string
                 topology:
                   type: string
-        unadoptedUnifiOSDevices:
-          type: array
-          items:
-            type: object
-            properties:
         version:
           type: string
     Error:
@@ -1059,6 +1175,8 @@ components:
           format: int32
         traceId:
           type: string
+        nextToken:
+          type: string
         data:
           type: array
           items:
@@ -1084,6 +1202,8 @@ components:
           format: int32
         traceId:
           type: string
+        nextToken:
+          type: string
         data:
           type: array
           items:
@@ -1093,7 +1213,6 @@ components:
       properties:
         adoptionTime:
           type: string
-          format: nullable
         firmwareStatus:
           type: string
         id:
@@ -1112,7 +1231,6 @@ components:
           type: string
         note:
           type: string
-          format: nullable
         productLine:
           type: string
         shortname:
@@ -1139,7 +1257,6 @@ components:
                   type: string
         updateAvailable:
           type: string
-          format: nullable
         version:
           type: string
     ISPMetric:
@@ -1238,7 +1355,304 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Properties'
-
+    SDWanConfigsList:
+      type: object
+      properties:
+        httpStatusCode:
+          type: integer
+          format: int32
+        traceId:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanConfigItem'
+    SDWanConfigItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+    SDWanConfigDetail:
+      type: object
+      properties:
+        httpStatusCode:
+          type: integer
+          format: int32
+        traceId:
+          type: string
+        data:
+          $ref: '#/components/schemas/SDWanConfig'
+    SDWanConfig:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        variant:
+          type: string
+        settings:
+          $ref: '#/components/schemas/SDWanSettings'
+        hubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanSite'
+        spokes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanSpoke'
+    SDWanSettings:
+      type: object
+      properties:
+        hubsInterconnect:
+          type: boolean
+        spokeToHubTunnelsMode:
+          type: string
+        spokesAutoScaleAndNatEnabled:
+          type: boolean
+        spokesAutoScaleAndNatRange:
+          type: string
+        spokesIsolate:
+          type: boolean
+        spokeStandardSettingsEnabled:
+          type: boolean
+        spokeStandardSettingsValues:
+          $ref: '#/components/schemas/SDWanSpokeStandardSettings'
+        spokeToHubRouting:
+          type: string
+    SDWanSpokeStandardSettings:
+      type: object
+      properties:
+        primaryWan:
+          type: string
+        wanFailover:
+          type: boolean
+    SDWanSite:
+      type: object
+      properties:
+        id:
+          type: string
+        hostId:
+          type: string
+        siteId:
+          type: string
+        networkIds:
+          type: array
+          items:
+            type: string
+        routes:
+          type: array
+          items:
+            type: string
+        primaryWan:
+          type: string
+        wanFailover:
+          type: boolean
+    SDWanSpoke:
+      type: object
+      properties:
+        id:
+          type: string
+        hostId:
+          type: string
+        siteId:
+          type: string
+        networkIds:
+          type: array
+          items:
+            type: string
+        routes:
+          type: array
+          items:
+            type: string
+        primaryWan:
+          type: string
+        wanFailover:
+          type: boolean
+        hubsPriority:
+          type: array
+          items:
+            type: string
+    SDWanConfigStatusResponse:
+      type: object
+      properties:
+        httpStatusCode:
+          type: integer
+          format: int32
+        traceId:
+          type: string
+        data:
+          $ref: '#/components/schemas/SDWanConfigStatus'
+    SDWanConfigStatus:
+      type: object
+      properties:
+        id:
+          type: string
+        fingerprint:
+          type: string
+        updatedAt:
+          type: integer
+          format: int64
+        hubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanHubStatus'
+        spokes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanSpokeStatus'
+        lastGeneratedAt:
+          type: integer
+          format: int64
+        generateStatus:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+        warnings:
+          type: array
+          items:
+            type: object
+    SDWanWanStatus:
+      type: object
+      properties:
+        ip:
+          type: string
+        latency:
+          type: number
+        internetIssues:
+          type: array
+          items:
+            type: object
+        wanId:
+          type: string
+    SDWanNetworkStatus:
+      type: object
+      properties:
+        networkId:
+          type: string
+        name:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+        warnings:
+          type: array
+          items:
+            type: object
+    SDWanRouteStatus:
+      type: object
+      properties:
+        routeValue:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+        warnings:
+          type: array
+          items:
+            type: object
+    SDWanTunnel:
+      type: object
+      properties:
+        spokeWanId:
+          type: string
+        hubWanId:
+          type: string
+        status:
+          type: string
+    SDWanConnection:
+      type: object
+      properties:
+        hubId:
+          type: string
+        tunnels:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanTunnel'
+    SDWanHubStatus:
+      type: object
+      properties:
+        id:
+          type: string
+        hostId:
+          type: string
+        siteId:
+          type: string
+        name:
+          type: string
+        primaryWanStatus:
+          $ref: '#/components/schemas/SDWanWanStatus'
+        secondaryWanStatus:
+          $ref: '#/components/schemas/SDWanWanStatus'
+        errors:
+          type: array
+          items:
+            type: object
+        warnings:
+          type: array
+          items:
+            type: object
+        numberOfTunnelsUsedByOtherFeatures:
+          type: integer
+        networks:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanNetworkStatus'
+        routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanRouteStatus'
+        applyStatus:
+          type: string
+    SDWanSpokeStatus:
+      type: object
+      properties:
+        id:
+          type: string
+        hostId:
+          type: string
+        siteId:
+          type: string
+        name:
+          type: string
+        primaryWanStatus:
+          $ref: '#/components/schemas/SDWanWanStatus'
+        secondaryWanStatus:
+          $ref: '#/components/schemas/SDWanWanStatus'
+        errors:
+          type: array
+          items:
+            type: object
+        warnings:
+          type: array
+          items:
+            type: object
+        numberOfTunnelsUsedByOtherFeatures:
+          type: integer
+        networks:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanNetworkStatus'
+        routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanRouteStatus'
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/SDWanConnection'
+        applyStatus:
+          type: string
 
   securitySchemes:
     api_key:
