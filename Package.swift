@@ -9,10 +9,9 @@ let package = Package(
         .macOS(.v14)
     ],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
-            name: "UnifiClient",
-            targets: ["UnifiClient"]),
+            name: "SiteManagerClient",
+            targets: ["SiteManagerClient"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.0.0"),
@@ -20,10 +19,8 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-openapi-urlsession", from: "1.0.0"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
-            name: "UnifiClient",
+            name: "SiteManagerClient",
             dependencies: [
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
                 .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
@@ -32,8 +29,8 @@ let package = Package(
                 .plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator"),
             ]),
         .testTarget(
-            name: "UnifiClientTests",
-            dependencies: ["UnifiClient"]
+            name: "SiteManagerClientTests",
+            dependencies: ["SiteManagerClient"]
         ),
     ]
 )

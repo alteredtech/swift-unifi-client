@@ -70,7 +70,7 @@ public struct ReportedState {
         self.anonid = response?.anonid
         self.apps = response?.apps?.map{ App(responses: $0) }
         self.availableChannels = response?.availableChannels
-        self.consolesOnSameLocalNetwork = response?.consolesOnSameLocalNetwork
+        self.consolesOnSameLocalNetwork = nil
         self.controllerUUID = response?.controller_uuid
         self.controllers = response?.controllers?.map{ Controller(response: $0) }
         self.country = response?.country
@@ -92,7 +92,7 @@ public struct ReportedState {
         self.state = response?.state
         self.timezone = response?.timezone
         self.uidb = Uidb(response: response?.uidb)
-        self.unadoptedUnifiOSDevices = response?.unadoptedUnifiOSDevices
+        self.unadoptedUnifiOSDevices = nil
         self.version = response?.version
         self.name = response?.name
         self.deviceStateLastChanged = response?.deviceStateLastChanged

@@ -1,13 +1,13 @@
 //
-//  UnifiError.swift
-//  Helix
+//  SiteManagerError.swift
+//  swift-unifi-client
 //
 //  Created by Michael Einreinhof on 10/3/24.
 //
 
 import Foundation
 
-public enum UnifiError: Error {
+public enum SiteManagerError: Error {
     /// 400
     case badRequest(message: String)
     /// 401
