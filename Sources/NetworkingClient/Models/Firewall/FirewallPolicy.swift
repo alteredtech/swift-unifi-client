@@ -1,67 +1,5 @@
 import Foundation
 
-// MARK: - Firewall Zone detail + request
-
-public struct FirewallZone {
-    public let id: String
-    public let name: String
-    public let networkIds: [String]
-
-    private init(id: String, name: String, networkIds: [String]) {
-        self.id = id
-        self.name = name
-        self.networkIds = networkIds
-    }
-
-    internal init(from body: Operations.getFirewallZone.Output.Ok.Body.jsonPayload) {
-        self.init(id: body.id, name: body.name, networkIds: body.networkIds)
-    }
-
-    internal init(from body: Operations.updateFirewallZone.Output.Ok.Body.jsonPayload) {
-        self.init(id: body.id, name: body.name, networkIds: body.networkIds)
-    }
-
-    internal init(from body: Operations.createFirewallZone.Output.Created.Body.jsonPayload) {
-        self.init(id: body.id, name: body.name, networkIds: body.networkIds)
-    }
-}
-
-public struct FirewallZoneRequest {
-    public let name: String
-    public let networkIds: [String]
-
-    public init(name: String, networkIds: [String]) {
-        self.name = name
-        self.networkIds = networkIds
-    }
-}
-
-// MARK: - Firewall Policy Traffic Filters
-
-public enum FirewallPolicySourceTrafficFilter {
-    case ipAddress(Components.Schemas.IntegrationFirewallPolicySourceIpAddressFilterDto)
-    case ipv6Iid(Components.Schemas.IntegrationFirewallPolicySourceIpv6IidFilterDto)
-    case macAddress(Components.Schemas.IntegrationFirewallPolicySourceMacAddressFilterDto)
-    case network(Components.Schemas.IntegrationFirewallPolicySourceNetworkFilterDto)
-    case port(Components.Schemas.IntegrationFirewallPolicySourcePortFilterDto)
-    case region(Components.Schemas.IntegrationFirewallPolicySourceRegionFilterDto)
-    case siteToSiteVpnTunnel(Components.Schemas.IntegrationFirewallPolicySourceSiteToSiteVpnTunnelFilterDto)
-    case vpnServer(Components.Schemas.IntegrationFirewallPolicySourceVpnServerFilterDto)
-}
-
-public enum FirewallPolicyDestinationTrafficFilter {
-    case application(Components.Schemas.IntegrationFirewallPolicyDestinationApplicationFilterDto)
-    case applicationCategory(Components.Schemas.IntegrationFirewallPolicyDestinationApplicationCategoryFilterDto)
-    case domain(Components.Schemas.IntegrationFirewallPolicyDestinationDomainFilterDto)
-    case ipAddress(Components.Schemas.IntegrationFirewallPolicyDestinationIpAddressFilterDto)
-    case ipv6Iid(Components.Schemas.IntegrationFirewallPolicyDestinationIpv6IidFilterDto)
-    case network(Components.Schemas.IntegrationFirewallPolicyDestinationNetworkFilterDto)
-    case port(Components.Schemas.IntegrationFirewallPolicyDestinationPortFilterDto)
-    case region(Components.Schemas.IntegrationFirewallPolicyDestinationRegionFilterDto)
-    case siteToSiteVpnTunnel(Components.Schemas.IntegrationFirewallPolicyDestinationSiteToSiteVpnTunnelFilterDto)
-    case vpnServer(Components.Schemas.IntegrationFirewallPolicyDestinationVpnServerFilterDto)
-}
-
 // MARK: - Firewall Policy detail + request
 
 public struct FirewallPolicy {
@@ -337,7 +275,7 @@ public struct FirewallPolicyRequest {
     }
 }
 
-// MARK: - Firewall Policy Ordering
+// MARK: - Firewall Policy ordering
 
 public struct FirewallPolicyOrdering {
     public let beforeSystemDefined: [String]
@@ -373,37 +311,7 @@ public struct FirewallPolicyOrderingRequest {
     }
 }
 
-// MARK: - Firewall Zone page
-
-public struct FirewallZonePage {
-    public let offset: Int64
-    public let limit: Int32
-    public let count: Int32
-    public let totalCount: Int64
-    public let zones: [FirewallZoneOverview]
-
-    internal init(from body: Operations.getFirewallZones.Output.Ok.Body.jsonPayload) {
-        self.offset = body.offset
-        self.limit = body.limit
-        self.count = body.count
-        self.totalCount = body.totalCount
-        self.zones = body.data.map { FirewallZoneOverview(from: $0) }
-    }
-}
-
-public struct FirewallZoneOverview {
-    public let id: String
-    public let name: String
-    public let networkIds: [String]
-
-    internal init(from item: Operations.getFirewallZones.Output.Ok.Body.jsonPayload.dataPayloadPayload) {
-        self.id = item.id
-        self.name = item.name
-        self.networkIds = item.networkIds
-    }
-}
-
-// MARK: - Firewall Policies
+// MARK: - Firewall Policy page
 
 public struct FirewallPolicyPage {
     public let offset: Int64
